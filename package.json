@@ -10,7 +10,8 @@
     "clean": "rm -rf dom.d.* index.d.* utils.d.* *.js",
     "build": "npm run clean && tsc && npm run cp",
     "demo": "npm run dev --workspace=demo",
-    "cp": "cp -r ./dist/* ./",
+    "cp": "cp ./dist/*.* ./ && cp -R fonts dist/",
+    "test": "npm run build && node --test test/server-font.test.mjs",
     "git:prepublish": "git add . && git commit --amend && npm version patch",
     "go": "npm run build && npm run git:prepublish && npm publish && npm run clean"
   },
@@ -41,6 +42,7 @@
     "easy to use"
   ],
   "files": [
+    "./fonts/",
     "./index.js",
     "./dom.js",
     "./utils.js",

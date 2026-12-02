@@ -9,6 +9,7 @@ The server renders PNGs with `@napi-rs/canvas`. The browser uses an HTML canvas.
 # Installation
 
 Server-side image generation requires Node.js 20.9 or newer.
+The server uses the requested font when available and includes Open Sans as a fallback for letters and digits on hosts without installed fonts.
 
 ```sh
 npm install vanilla-captcha #or bun, yarn, pnpm, etc
