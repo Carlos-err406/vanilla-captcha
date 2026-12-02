@@ -1,5 +1,12 @@
-import { createCanvas } from '@napi-rs/canvas';
+import { readFileSync } from 'node:fs';
+import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import { type CaptchaOptions, type GeneratedCaptcha, generateCaptcha, getCharPosition, getImageGenerationOptions, getLinePosition } from './utils.js';
+
+const fallbackFamily = 'Vanilla Captcha Fallback';
+const fallbackFont = readFileSync(new URL('./fonts/open-sans-latin-wght-normal.woff2', import.meta.url));
+if (!GlobalFonts.register(fallbackFont, fallbackFamily)) {
+  throw new Error('Unable to register the bundled CAPTCHA font');
+}
 
 const generate = async (charAmount: number, captchaOptions?: Partial<CaptchaOptions>): Promise<GeneratedCaptcha> => {
   const answer = generateCaptcha(charAmount);
@@ -30,7 +37,7 @@ export const generateImage = async (captcha: string, options?: Partial<CaptchaOp
   ctx.fillStyle = backgroundColor === 'none' ? 'transparent' : backgroundColor;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = fontColor === 'none' ? 'transparent' : fontColor;
-  ctx.font = `${fontWeight} ${fontSize}px ${font}`;
+  ctx.font = `${fontWeight} ${fontSize}px ${font}, "${fallbackFamily}"`;
 
   for (let index = 0; index < captcha.length; index++) {
     const character = captcha.charAt(index);
