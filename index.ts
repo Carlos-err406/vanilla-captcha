@@ -1,6 +1,5 @@
-import sharp from 'sharp';
-import svgBuilder from "svg-builder";
-import { CaptchaOptions, GeneratedCaptcha, GetBuilderOptions, generateCaptcha, getCharPosition, getImageGenerationOptions, getLinePosition } from './utils.js';
+import { createCanvas } from '@napi-rs/canvas';
+import { CaptchaOptions, GeneratedCaptcha, generateCaptcha, getCharPosition, getImageGenerationOptions, getLinePosition } from './utils.js';
 
 const generate = async (charAmount: number, captchaOptions?: Partial<CaptchaOptions>): Promise<GeneratedCaptcha> => {
   const answer = generateCaptcha(charAmount);
@@ -8,9 +7,7 @@ const generate = async (charAmount: number, captchaOptions?: Partial<CaptchaOpti
   return { answer, captcha };
 };
 
-const getBuilder = ({ width, height, backgroundColor }: GetBuilderOptions) => svgBuilder.width(width).height(height).rect({ width, height, fill: backgroundColor });
-
-export const generateImage = async (captcha: string, options?: Partial<CaptchaOptions>) => {
+export const generateImage = async (captcha: string, options?: Partial<CaptchaOptions>): Promise<Buffer> => {
   const { width,
     height,
     fontSize,
@@ -22,34 +19,40 @@ export const generateImage = async (captcha: string, options?: Partial<CaptchaOp
     lineColor,
     lineWidth } = getImageGenerationOptions(options)
 
-  const draw = getBuilder({ width, height, backgroundColor })
+  const pixelWidth = Math.round(width);
+  const pixelHeight = Math.round(height);
+  // Preserve the previous renderer's 16,383² pixel limit before allocating a canvas.
+  if (!(pixelWidth > 0 && pixelHeight > 0 && pixelWidth * pixelHeight <= 16_383 ** 2)) {
+    throw new RangeError('Invalid CAPTCHA image dimensions');
+  }
+  const canvas = createCanvas(pixelWidth, pixelHeight);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = backgroundColor === 'none' ? 'transparent' : backgroundColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = fontColor === 'none' ? 'transparent' : fontColor;
+  ctx.font = `${fontWeight} ${fontSize}px ${font}`;
 
   for (let index = 0; index < captcha.length; index++) {
     const character = captcha.charAt(index);
     const { x, y, angle } = getCharPosition({ height, width, index, captchaLenght: captcha.length })
-    draw.text(
-      {
-        x,
-        y,
-        fill: fontColor,
-        'font-family': font,
-        'font-size': fontSize,
-        'font-weight': fontWeight,
-        transform: `rotate(${(angle * 180) / Math.PI} ${x} ${y})`
-      },
-      character
-    );
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillText(character, 0, 0);
+    ctx.restore();
   }
 
-  for (let i = 0; i < lineAmount; i++) {
-    const linePosition = getLinePosition({ height, width })
-    draw.line({ ...linePosition, stroke: lineColor, 'stroke-width': lineWidth });
+  ctx.strokeStyle = lineColor === 'none' ? 'transparent' : lineColor;
+  ctx.lineWidth = lineWidth;
+  for (let i = 0; i < lineAmount && lineWidth > 0; i++) {
+    const { x1, y1, x2, y2 } = getLinePosition({ height, width });
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
   }
 
-  const svgString = draw.render();
-  const buffer = await sharp(Buffer.from(svgString)).png().toBuffer();
-
-  return buffer;
+  return canvas.encode('png');
 };
 
 

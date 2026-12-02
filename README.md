@@ -4,9 +4,11 @@
 
 A highly customizable and easy to use Captcha library. Based on my [sveltekit component](https://github.com/carlos-err406/captcha-sveltekit), decided to make a more generic implementation for all frameworks in vanilla JavaScript
 Supports running in the **server** as well as in the **browser**
-`Server` usage uses sharp and svg-builder and `Browser` usage uses the canvas html element
+The server renders PNGs with `@napi-rs/canvas`. The browser uses an HTML canvas.
 
 # Installation
+
+Server-side image generation requires Node.js 20.9 or newer.
 
 ```sh
 npm install vanilla-captcha #or bun, yarn, pnpm, etc
@@ -14,7 +16,7 @@ npm install vanilla-captcha #or bun, yarn, pnpm, etc
 
 # Usage
 
-Be aware that the server usage can't be used in client side and vice versa, you'll get errors like document is not defined or some `sharp` nasty errors
+Import `vanilla-captcha` on the server and `vanilla-captcha/dom` in the browser.
 
 ## Server
 
@@ -61,7 +63,7 @@ document.body.appendChild(img);
 ```
 
 Notice the difference in the import statement, browser image generation logic is separated from the server one, be sure to import what you need where you need it.
-And yes the browser image generation version is not async since it does not use sharp, nor Buffer.
+The browser generator returns a data URL synchronously.
 
 ## Utilities
 
