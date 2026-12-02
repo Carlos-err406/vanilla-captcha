@@ -2,181 +2,97 @@
 
 # Vanilla Captcha
 
-A highly customizable and easy to use Captcha library. Based on my [sveltekit component](https://github.com/carlos-err406/captcha-sveltekit), decided to make a more generic implementation for all frameworks in vanilla JavaScript
-Supports running in the **server** as well as in the **browser**
-The server renders PNGs with `@napi-rs/canvas`. The browser uses an HTML canvas.
+Generate a CAPTCHA in Node.js or the browser. Both generators give you the challenge text (`answer`) and its image (`captcha`). [Try the demo](https://vanilla-captcha-demo.vercel.app/).
 
-# Installation
-
-Server-side image generation requires Node.js 20.9 or newer.
-The server uses the requested font when available and includes Open Sans as a fallback for letters and digits on hosts without installed fonts.
+## Install
 
 ```sh
-npm install vanilla-captcha #or bun, yarn, pnpm, etc
+npm install vanilla-captcha
 ```
 
-# Usage
+## Generate on the server
 
-Import `vanilla-captcha` on the server and `vanilla-captcha/dom` in the browser.
-
-## Server
+On Node.js 20.9 or newer, `generate(5)` creates a five-character challenge and returns its image as a PNG buffer. In your `GET /captcha` handler, save the answer in the visitor’s server-side session and send the image to the browser.
 
 ```js
-//in the server
 import generate from "vanilla-captcha";
-const getCaptcha = async () => {
-  const charAmmount = 5;
-  const { answer, captcha } = await generate(charAmmount);
-};
-```
 
-`answer` is the string and `captcha` is a Buffer, so you can do whatever you want with it, like returning it in a response as is
+export async function getCaptcha(session) {
+  const { answer, captcha } = await generate(5);
+  session.captchaAnswer = answer;
 
-```js
-return new Response(captcha, { status: 200, headers: { "X-answer": answer } });
-```
-
-then you can use the `response.blob()` method and `URL.createObjectURL()`
-
-```js
-fetch("/get-captcha-url", {
-  method: "GET",
-})
-  .then((response) => response.blob())
-  .then((blob) => {
-    const img = document.createElement("img");
-    img.src = URL.createObjectURL(blob);
-    document.body.appendChild(img);
+  return new Response(captcha, {
+    headers: { "Content-Type": "image/png", "Cache-Control": "no-store" }
   });
+}
 ```
 
-## Browser
+Point an image at that route to display the challenge.
 
-Browser usage is more straightforward
+```html
+<img src="/captcha" alt="CAPTCHA challenge">
+```
+
+When the visitor submits their answer, compare it with the saved text. Set `caseSensitive` to `false` to accept either letter case.
 
 ```js
-import generateSync from "vanilla-captcha/dom";
-const charAmount = 5;
-const { answer, captcha } = generateSync(charAmount);
-const img = document.createElement("img");
-img.src = captcha; //notice that there is no need to URL.createObjectURL(), because is the canvas.toDataURL() string
-document.body.appendChild(img);
-```
+import { validate } from "vanilla-captcha/utils";
 
-Notice the difference in the import statement, browser image generation logic is separated from the server one, be sure to import what you need where you need it.
-The browser generator returns a data URL synchronously.
-
-## Utilities
-
-the generate methods (`generate` and `generateSync`) can recieve a series of options to customize the image
-
-### generateSync
-
-pretty self-explained options
-
-```ts
-interface CaptchaSyncOptions {
-  width: number; // width of the generated image
-  height: number; // height of the generated image
-  backgroundColor: string;
-  font: string; // font of the generated image as "Bold 30px Arial"
-  fontColor: string;
-  lineAmount: number; //amount of strikes over the image
-  lineColor: string;
-  lineWidth: number;
+export function checkCaptcha(session, input) {
+  const answer = session.captchaAnswer;
+  delete session.captchaAnswer;
+  return typeof answer === "string" && validate(input, answer, { caseSensitive: true });
 }
 ```
 
-default values for the `options` parameter in the `generateSync` method:
+### Use an encrypted cookie
 
-```ts
-width: 345,
-height: 96,
-backgroundColor: "#FFF",
-font: "Bold 30px Arial",
-fontColor: "#777",
-lineColor: "#777",
-lineAmount: 10,
-lineWidth: 1
+You can also send the answer in an encrypted JWT (JWE). Signing a JWT alone leaves its contents readable.
+
+1. On `GET /captcha`, encrypt the answer and a short expiry (`exp`) with a server-only key. Send the token in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie on the PNG response.
+2. On form submission, authenticate and decrypt the token, reject missing or expired challenges, and compare the submitted text with the decrypted answer using `validate`. Clear the cookie after the attempt.
+
+A saved cookie can be reused until it expires. If each challenge must be single-use, include a unique challenge ID and atomically mark it as used on the server on the first attempt.
+
+## Generate in the browser
+
+For a client-side demo, `generateSync(5)` draws the challenge on an HTML canvas and returns a PNG data URL you can assign directly to an image.
+
+```js
+import { generateSync } from "vanilla-captcha/dom";
+
+const { captcha } = generateSync(5);
+const image = new Image();
+image.alt = "CAPTCHA challenge";
+image.src = captcha;
+document.body.append(image);
 ```
 
-### generate
+## Customize the image
 
-```ts
-export interface CaptchaOptions {
-  width: number;
-  height: number;
-  backgroundColor: string;
-  font: string;
-  fontColor: string;
-  fontSize: number;
-  fontWeight: number;
-  lineColor: string;
-  lineAmount: number;
-  lineWidth: number;
-}
-```
-
-notice this one has to extra properties for `fontSize` and `fontWeight`, in this case the `font` property is only the font-family property like "Ubuntu" for example
-default values for the `options` parameter in the `generate` method:
-
-```ts
-width: 345,
-height: 96,
-backgroundColor: "#FFF",
-font: "Arial",
-fontSize: 30,
-fontWeight: 600,
-fontColor: "#777",
-lineColor: "#777",
-lineAmount: 10,
-lineWidth: 1
-```
-
-### Other utilities
-
-you can also use the image generation method if you want to do it with a string of your own instead of the random string generated by `vanilla-captcha` like so:
+Both generators accept options as their second argument. If you already have the text, pass it to `generateImage` on the server or `generateImageSync` in the browser. They accept the same options as their respective generators and return just the image.
 
 ```js
 import { generateImage } from "vanilla-captcha";
-const const answer = "uRock"
-const myCaptcha = generateImage(answer)
-const myCaptcha2 = generateImage(answer, { backgroundColor: "#000", fontColor: "#FFF" })
-//this generates the buffers for 2 images with the same answer
+
+const png = await generateImage("K7m2Q", { width: 240, height: 80, lineAmount: 4 });
 ```
 
-or in the browser
+| Options | Defaults |
+| --- | --- |
+| `width`, `height` | 345 × 96 pixels |
+| `backgroundColor`, `fontColor`, `lineColor` | `#FFFFFF`, `#777777`, `#777777` |
+| `lineAmount`, `lineWidth` | 10 lines, 1 pixel wide |
+| `font`, `fontSize`, `fontWeight` (server) | `"Arial"`, `30`, `600`. Bundled Open Sans provides a fallback. |
+| `font` (browser) | `"Bold 30px Arial"` (CSS font shorthand) |
 
-```js
-import { generateImageSync } from "vanilla-captcha/dom";
-```
+## Run the demo locally
 
-There is also a validation method for the lazzy ones
-
-```ts
-import { validate } from "vanilla-captcha/utils";
-const userInput = "urock";
-const answer = "uRock";
-const valid = validate(userInput, answer, { caseSensitive: false });
-console.log(valid); //true
-```
-
-method uses caseSensitive by default so you don't need to to pass it
-
-```ts
-const valid = validate(userInput, answer);
-console.log(valid); //false
-```
-
-# Demo
-
-Try the [hosted demo](https://vanilla-captcha-demo.vercel.app/) or run the [demo workspace](./demo/) locally. From the repository root, use Node.js 22 and run:
+Run these commands from the repository root with Node.js 22.
 
 ```sh
 npm ci
 npm run demo
 ```
 
-# Licence
-
-MIT licensed
+[Demo workspace](./demo/) · [Original SvelteKit component](https://github.com/carlos-err406/captcha-sveltekit) · [MIT license](./LICENSE)
