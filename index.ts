@@ -1,5 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
-import { CaptchaOptions, GeneratedCaptcha, generateCaptcha, getCharPosition, getImageGenerationOptions, getLinePosition } from './utils.js';
+import { type CaptchaOptions, type GeneratedCaptcha, generateCaptcha, getCharPosition, getImageGenerationOptions, getLinePosition } from './utils.js';
 
 const generate = async (charAmount: number, captchaOptions?: Partial<CaptchaOptions>): Promise<GeneratedCaptcha> => {
   const answer = generateCaptcha(charAmount);

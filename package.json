@@ -3,12 +3,16 @@
   "version": "2.1.0",
   "description": "pure javascript captcha implementation",
   "main": "index.js",
+  "workspaces": [
+    "demo"
+  ],
   "scripts": {
     "clean": "rm -rf dom.d.* index.d.* utils.d.* *.js",
-    "build": "npm run clean && tsc",
+    "build": "npm run clean && tsc && npm run cp",
+    "demo": "npm run dev --workspace=demo",
     "cp": "cp -r ./dist/* ./",
     "git:prepublish": "git add . && git commit --amend && npm version patch",
-    "go": "npm run build &&  npm run cp && npm run git:prepublish && npm publish && npm run clean"
+    "go": "npm run build && npm run git:prepublish && npm publish && npm run clean"
   },
   "exports": {
     ".": {
@@ -16,11 +20,11 @@
       "default": "./index.js"
     },
     "./dom": {
-      "types": "./index.d.ts",
+      "types": "./dom.d.ts",
       "default": "./dom.js"
     },
     "./utils": {
-      "types": "./index.d.ts",
+      "types": "./utils.d.ts",
       "default": "./utils.js"
     }
   },

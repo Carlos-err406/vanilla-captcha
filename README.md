@@ -169,9 +169,12 @@ console.log(valid); //false
 
 # Demo
 
-demo for tryout at: [https://vanilla-captcha-demo.vercel.app/](https://vanilla-captcha-demo.vercel.app/)
+Try the [hosted demo](https://vanilla-captcha-demo.vercel.app/) or run the [demo workspace](./demo/) locally. From the repository root, use Node.js 22 and run:
 
-demo source code at: [https://github.com/Carlos-err406/vanilla-captcha-demo.git](https://github.com/Carlos-err406/vanilla-captcha-demo.git)
+```sh
+npm ci
+npm run demo
+```
 
 # Licence
 
