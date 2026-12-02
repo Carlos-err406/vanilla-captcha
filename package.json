@@ -25,6 +25,9 @@
     }
   },
   "type": "module",
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "keywords": [
     "anti-bot",
     "pure js",
@@ -34,7 +37,6 @@
     "easy to use"
   ],
   "files": [
-    "./svg-builder.d.ts",
     "./index.js",
     "./dom.js",
     "./utils.js",
@@ -54,10 +56,10 @@
   },
   "homepage": "https://github.com/Carlos-err406/vanilla-captcha#readme",
   "devDependencies": {
-    "@types/node": "^20.8.2"
+    "@types/node": "^20.19.43",
+    "typescript": "^7.0.2"
   },
   "dependencies": {
-    "sharp": "^0.32.6",
-    "svg-builder": "^2.0.0"
+    "@napi-rs/canvas": "^1.2.1"
   }
 }
