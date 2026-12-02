@@ -1,4 +1,4 @@
-import { CaptchaSyncOptions, GeneratedCaptchaSync, generateCaptcha, getCharPosition, getImageGenerationOptions, getImageSyncGenerationOptions, getLinePosition } from "./utils.js";
+import { type CaptchaSyncOptions, type GeneratedCaptchaSync, generateCaptcha, getCharPosition, getImageSyncGenerationOptions, getLinePosition } from "./utils.js";
 
 export const generateSync = (charAmmount: number, captchaOptions?: Partial<CaptchaSyncOptions>): GeneratedCaptchaSync => {
     const answer = generateCaptcha(charAmmount)
